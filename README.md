@@ -35,7 +35,7 @@ restaurants, 180 days of history and three weeks of upcoming bookings, all relat
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Reserve a table for X people, for a period, with extras | **New reservation**, or click a free slot on the timeline. Only tables and services that are free can be picked               |
 | List of tables and information by time                  | **Tables**: who has each table at a given time, how long free tables stay free, which services are left                       |
-| See all reservations per day                            | **Day**: a timeline per table or a list, with guests in the room per half hour                                                |
+| See all reservations per day                            | **Day**: a timeline per table or a list, with current parties highlighted and guests in the room per half hour                |
 | Historical data                                         | **Analytics**: reservations and revenue per restaurant, revenue per table, trend, extras. **Reservations**: search everything |
 | CRUD reservations                                       | Click any reservation to edit, seat, bill, cancel or delete it                                                                |
 | Real time                                               | Changes by one employee appear on every open screen without a refresh                                                         |

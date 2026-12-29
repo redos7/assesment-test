@@ -11,13 +11,32 @@ import {
 } from '@angular/core';
 import { DiningTable, Reservation, Restaurant } from '../core/models';
 import { MoneyPipe } from '../core/money';
-import { attention, guests, guestsOverTime, holdsTable, statusLabels } from '../core/reservations';
-import { MIN_DURATION, SLOT, atMinutes, formatClock, minutesInto, timeOf } from '../core/time';
+import {
+  attention,
+  guests,
+  guestsOverTime,
+  holdsTable,
+  isCurrent,
+  statusLabels,
+} from '../core/reservations';
+import {
+  MIN_DURATION,
+  SLOT,
+  atMinutes,
+  formatClock,
+  formatDuration,
+  minutesInto,
+  timeOf,
+} from '../core/time';
 import { Drawer } from '../reservation/drawer';
 import { Icon } from '../shared/icon';
 
 const LOAD_STEP = 30;
 const DEFAULT_DURATION = 90;
+
+/** Hour labels this close to the current time would be half hidden behind its label. */
+const HIDE_BEFORE_NOW = 55;
+const HIDE_AFTER_NOW = 25;
 
 /** One day at one restaurant: a row per table, with time running from opening to closing. */
 @Component({
@@ -41,12 +60,17 @@ export class Timeline {
     () => this.restaurant().closesMin - this.restaurant().opensMin,
   );
   protected readonly hours = computed(() => this.length() / 60);
-  protected readonly ticks = computed(() =>
-    Array.from({ length: Math.ceil(this.hours()) }, (_, i) => {
+  protected readonly ticks = computed(() => {
+    const now = this.nowMinutes();
+    return Array.from({ length: Math.ceil(this.hours()) }, (_, i) => {
       const minutes = this.restaurant().opensMin + i * 60;
-      return { label: formatClock(minutes), left: this.percent(minutes) };
-    }),
-  );
+      return {
+        label: formatClock(minutes),
+        left: this.percent(minutes),
+        hidden: now !== null && minutes > now - HIDE_BEFORE_NOW && minutes < now + HIDE_AFTER_NOW,
+      };
+    });
+  });
 
   protected readonly areas = computed(() => {
     const { areas, tables } = this.restaurant();
@@ -69,19 +93,22 @@ export class Timeline {
       (point) => ({
         ...point,
         time: formatClock(point.minutes),
+        isNow: this.isWithin(this.nowMinutes(), point.minutes, point.minutes + LOAD_STEP),
         // Capped so the number stays readable on the darkest cell.
         tint: Math.round(Math.min(1, point.guests / seats) * 60),
       }),
     );
   });
 
-  /** Position of the "now" line, or null when this day is not running. */
-  protected readonly nowPosition = computed(() => {
+  /** The current time as minutes into this day, or null when the restaurant is closed then. */
+  private readonly nowMinutes = computed(() => {
     const minutes = minutesInto(this.date(), this.now());
     const { opensMin, closesMin } = this.restaurant();
-    return minutes >= opensMin && minutes <= closesMin
-      ? { left: this.percent(minutes), label: timeOf(this.now()) }
-      : null;
+    return minutes >= opensMin && minutes <= closesMin ? minutes : null;
+  });
+  protected readonly nowPosition = computed(() => {
+    const minutes = this.nowMinutes();
+    return minutes === null ? null : { left: this.percent(minutes), label: timeOf(this.now()) };
   });
 
   protected readonly hover = signal<{ tableId: number; left: number; label: string } | null>(null);
@@ -146,26 +173,47 @@ export class Timeline {
   private toBlock(r: Reservation) {
     const from = minutesInto(this.date(), r.startsAt);
     const to = minutesInto(this.date(), r.endsAt);
-    const flag = attention(r, this.now());
-    const label = flag === 'late' ? 'Late' : flag === 'overtime' ? 'Over time' : '';
-    const extras = r.services.map((s) => s.name).join(', ');
+    const now = this.nowMinutes();
+    const isNow = now !== null && isCurrent(r, this.now());
+    const moment = this.describeMoment(r, from, to);
     return {
       reservation: r,
-      state: flag ?? r.status,
+      state: attention(r, this.now()) ?? r.status,
+      isNow,
+      /** The part of the slot that has passed, from 0 to 1, for parties at the table. */
+      elapsed:
+        isNow && r.status === 'seated'
+          ? Math.min(1, Math.max(0, (now - from) / (to - from)))
+          : null,
       left: this.percent(from),
       // The 2px keep back-to-back parties apart.
       width: `calc(${((to - from) / this.length()) * 100}% - 2px)`,
-      caption: [label, timeOf(r.startsAt), guests(r.partySize)].filter(Boolean).join(' · '),
+      caption: [moment || timeOf(r.startsAt), guests(r.partySize)].join(' · '),
       description: [
         `${r.guestName}, ${guests(r.partySize)}`,
         `${timeOf(r.startsAt)}–${timeOf(r.endsAt)}, table ${r.tableName}`,
-        label || statusLabels[r.status],
-        extras,
+        [statusLabels[r.status], moment].filter(Boolean).join(', '),
+        r.services.map((s) => s.name).join(', '),
         r.notes,
       ]
         .filter(Boolean)
         .join('\n'),
     };
+  }
+
+  /** What matters about a party right now: how long it stays, or how late it is. */
+  private describeMoment(r: Reservation, from: number, to: number): string {
+    const now = this.nowMinutes();
+    const flag = attention(r, this.now());
+    if (now === null) return flag === 'late' ? 'Late' : flag === 'overtime' ? 'Over time' : '';
+    if (flag === 'late') return `${formatDuration(now - from)} late`;
+    if (flag === 'overtime') return now > to ? `${formatDuration(now - to)} over` : 'Time is up';
+    if (!isCurrent(r, this.now())) return '';
+    return r.status === 'seated' ? `${formatDuration(to - now)} left` : 'Due now';
+  }
+
+  private isWithin(value: number | null, from: number, to: number): boolean {
+    return value !== null && value >= from && value < to;
   }
 
   private percent(minutes: number): number {

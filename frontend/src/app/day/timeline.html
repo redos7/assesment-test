@@ -4,7 +4,9 @@
       <div class="label"></div>
       <div class="track">
         @for (tick of ticks(); track tick.label) {
-          <span class="tick" [style.left.%]="tick.left">{{ tick.label }}</span>
+          @if (!tick.hidden) {
+            <span class="tick" [style.left.%]="tick.left">{{ tick.label }}</span>
+          }
         }
       </div>
     </div>
@@ -13,9 +15,12 @@
       <div class="label">In the room</div>
       <div class="cells">
         @for (point of load(); track point.minutes) {
-          <span [style.--tint.%]="point.tint" [title]="point.guests + ' guests at ' + point.time">{{
-            point.guests || ''
-          }}</span>
+          <span
+            [class.current]="point.isNow"
+            [style.--tint.%]="point.tint"
+            [title]="point.guests + ' guests at ' + point.time"
+            >{{ point.guests || '' }}</span
+          >
         }
       </div>
     </div>
@@ -54,7 +59,9 @@
               <button
                 type="button"
                 class="block"
+                [class.current]="block.isNow"
                 [attr.data-state]="block.state"
+                [style.--elapsed]="block.elapsed"
                 [style.left.%]="block.left"
                 [style.width]="block.width"
                 [title]="block.description"
@@ -77,9 +84,9 @@
 
     @if (nowPosition(); as now) {
       <div class="now" aria-hidden="true">
-        <span [style.left.%]="now.left"
-          ><b>{{ now.label }}</b></span
-        >
+        <span class="past" [style.width.%]="now.left"></span>
+        <span class="line" [style.left.%]="now.left"></span>
+        <b [style.--at.%]="now.left">Now {{ now.label }}</b>
       </div>
     }
   </div>
@@ -90,5 +97,6 @@
   <li><span class="key" data-state="seated"></span>Seated</li>
   <li><span class="key" data-state="late"></span>Late or over time</li>
   <li><span class="key" data-state="completed"></span>Completed</li>
+  <li><span class="key current" data-state="seated"></span>Happening now</li>
   <li><app-icon name="star" />Has extra services</li>
 </ul>

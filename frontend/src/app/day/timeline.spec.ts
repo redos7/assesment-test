@@ -48,7 +48,7 @@ describe('Timeline', () => {
     component.setInput('now', '2026-06-10T19:20');
     await fixture.whenStable();
     expect(blocks()[0].dataset['state']).toBe('late');
-    expect(blocks()[0].textContent).toContain('Late');
+    expect(blocks()[0].textContent).toContain('20 min late');
 
     blocks()[0].click();
     expect(TestBed.inject(Drawer).state()).toEqual({ mode: 'edit', reservation: party });
@@ -62,5 +62,27 @@ describe('Timeline', () => {
     component.setInput('date', '2026-06-11');
     await fixture.whenStable();
     expect(now()).toBeNull();
+  });
+
+  it('highlights the parties that are at the table now, with the time they have left', async () => {
+    component.setInput('reservations', [
+      reservation({ status: 'seated', startsAt: '2026-06-10T17:00', endsAt: '2026-06-10T18:45' }),
+      reservation({ id: 2, tableId: 2, startsAt: '2026-06-10T18:00' }),
+      reservation({ id: 3, startsAt: '2026-06-10T19:00' }),
+    ]);
+    await fixture.whenStable();
+    const current = () => blocks().filter((block) => block.classList.contains('current'));
+    expect(current().map((block) => block.querySelector('.caption')?.textContent)).toEqual([
+      '45 min left · 2 guests',
+      'Due now · 2 guests',
+    ]);
+
+    component.setInput('now', '2026-06-10T18:50');
+    await fixture.whenStable();
+    expect(current()[0].textContent).toContain('5 min over');
+
+    component.setInput('date', '2026-06-11');
+    await fixture.whenStable();
+    expect(current()).toHaveLength(0);
   });
 });

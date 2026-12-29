@@ -32,6 +32,14 @@ export function attention(
   return null;
 }
 
+/** Parties that are at their table, or should be by now. */
+export function isCurrent(
+  r: Pick<Reservation, 'status' | 'startsAt' | 'endsAt'>,
+  now: string,
+): boolean {
+  return r.status === 'seated' || (r.status === 'booked' && r.startsAt <= now && r.endsAt > now);
+}
+
 export function guests(count: number): string {
   return count === 1 ? '1 guest' : `${count} guests`;
 }

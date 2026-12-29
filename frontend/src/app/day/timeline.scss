@@ -196,6 +196,38 @@
   color: var(--warn);
 }
 
+/* A ring in the colour of the "now" line ties it to the parties it is about. */
+.current {
+  box-shadow:
+    0 0 0 1px var(--surface),
+    0 0 0 3px var(--now);
+}
+
+.block.current .caption {
+  font-weight: 650;
+}
+
+/* The passed part of the slot is darker, and its edge continues the "now" line. */
+.block.current[data-state='seated'] {
+  /* Undoes the border and the 2px gap between blocks, to land exactly on the line. */
+  --edge: calc(var(--elapsed) * (100% + 4px) - 1px);
+
+  background-image: linear-gradient(
+    to right,
+    var(--accent-strong) calc(var(--edge) - 1.5px),
+    #9cc8ff calc(var(--edge) - 1.5px) calc(var(--edge) + 1.5px),
+    var(--chart) calc(var(--edge) + 1.5px)
+  );
+}
+
+.cells .current {
+  z-index: 1;
+  border-radius: 3px;
+  background: var(--now);
+  box-shadow: none;
+  color: #fff;
+}
+
 .ghost {
   display: flex;
   align-items: center;
@@ -210,31 +242,44 @@
   pointer-events: none;
 }
 
+/* Drawn below the blocks, which show the current time themselves. */
 .now {
   position: absolute;
   inset: 0 0 0 var(--label);
   pointer-events: none;
 
-  span {
+  > * {
     position: absolute;
-    top: 8px;
+  }
+
+  .past {
+    top: 34px;
     bottom: 0;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--danger);
+    left: 0;
+    background: rgb(28 32 34 / 0.045);
+  }
+
+  .line {
+    top: 16px;
+    bottom: 0;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--now);
   }
 
   b {
-    position: absolute;
-    left: 50%;
-    padding: 0 6px;
-    border-radius: 5px;
-    background: var(--danger);
-    color: #fff;
-    font-size: 0.75rem;
-    line-height: 20px;
-    font-variant-numeric: tabular-nums;
+    top: 5px;
+    /* Centred on the line, but never cut off at opening or closing time. */
+    left: clamp(46px, var(--at), calc(100% - 46px));
     transform: translateX(-50%);
+    padding: 0 9px;
+    border-radius: 6px;
+    background: var(--now);
+    color: #fff;
+    font-size: 0.8125rem;
+    line-height: 24px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
 }
 
