@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+.env
+.DS_Store
+.idea/
+.vscode/
+
+# SQLite database, created and seeded on first start
+backend/data/
