@@ -1,0 +1,81 @@
+<div class="page">
+  <h1>Reservations</h1>
+
+  <div class="filters">
+    <div class="segmented" role="group" aria-label="Period">
+      @for (option of periods; track option.value) {
+        <button
+          type="button"
+          [attr.aria-pressed]="period() === option.value"
+          (click)="period.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div class="field search">
+      <label for="h-search">Guest name or phone</label>
+      <input
+        #q
+        id="h-search"
+        type="search"
+        autocomplete="off"
+        [value]="search()"
+        (input)="search.set(q.value)"
+      />
+    </div>
+    <div class="field">
+      <label for="h-from">From</label>
+      <input #f id="h-from" type="date" [value]="from()" (change)="setRange(f.value, to())" />
+    </div>
+    <div class="field">
+      <label for="h-to">To</label>
+      <input #t id="h-to" type="date" [value]="to()" (change)="setRange(from(), t.value)" />
+    </div>
+    <div class="field restaurant">
+      <label for="h-restaurant">Restaurant</label>
+      <select #r id="h-restaurant" (change)="restaurantId.set(r.value)">
+        <option value="" [selected]="!restaurantId()">All restaurants</option>
+        @for (restaurant of restaurants.all(); track restaurant.id) {
+          <option [value]="restaurant.id" [selected]="restaurantId() === '' + restaurant.id">
+            {{ restaurant.name }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="h-status">Status</label>
+      <select #s id="h-status" (change)="status.set(s.value)">
+        <option value="" [selected]="!status()">Any status</option>
+        @for (option of statuses; track option[0]) {
+          <option [value]="option[0]" [selected]="status() === option[0]">{{ option[1] }}</option>
+        }
+      </select>
+    </div>
+    @if (isFiltered()) {
+      <button type="button" class="button" (click)="clear()">Clear filters</button>
+    }
+  </div>
+
+  @if (resource.error(); as error) {
+    <app-load-error [error]="error" (retry)="resource.reload()" />
+  } @else if (result(); as result) {
+    <app-reservation-list
+      [class.stale]="isStale()"
+      [reservations]="result.items"
+      [acrossDays]="true"
+    >
+      No reservations match these filters.
+    </app-reservation-list>
+
+    <div class="pager">
+      <p class="muted" role="status">{{ position() }}</p>
+      <button type="button" class="button" [disabled]="page() === 1" (click)="page.set(page() - 1)">
+        Previous
+      </button>
+      <button type="button" class="button" [disabled]="!hasNext()" (click)="page.set(page() + 1)">
+        Next
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,73 @@
+.top,
+.date-nav,
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.top {
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.date-nav {
+  flex-wrap: nowrap;
+
+  h1 {
+    margin-left: 8px;
+  }
+}
+
+.controls {
+  input {
+    width: 160px;
+  }
+
+  app-restaurant-select {
+    width: 220px;
+  }
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+
+  > div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  dd {
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+
+  dt {
+    order: 1;
+    color: var(--ink-2);
+  }
+}
+
+@media (max-width: 640px) {
+  .controls {
+    width: 100%;
+
+    > * {
+      flex: 1 1 140px;
+      width: auto;
+      min-width: 0;
+    }
+
+    .segmented button {
+      flex: 1;
+    }
+  }
+
+  .summary {
+    gap: 4px 20px;
+  }
+}

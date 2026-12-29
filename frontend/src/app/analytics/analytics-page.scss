@@ -1,0 +1,144 @@
+.filters .field {
+  width: 160px;
+
+  &.restaurant {
+    width: 220px;
+  }
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 20px;
+  padding: 20px;
+
+  dt {
+    color: var(--ink-2);
+  }
+
+  dd {
+    font-size: 1.625rem;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+
+  .delta {
+    color: var(--ink-2);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    letter-spacing: 0;
+
+    span {
+      font-weight: 650;
+    }
+  }
+
+  .good {
+    color: var(--free);
+  }
+
+  .bad {
+    color: var(--danger);
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+
+  &.wide-first {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 16px;
+  padding: 20px;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flush {
+  padding-inline: 0;
+
+  h2,
+  > .link {
+    margin-inline: 20px;
+    justify-self: start;
+  }
+
+  th,
+  td {
+    &:first-child {
+      padding-left: 20px;
+    }
+
+    &:last-child {
+      padding-right: 20px;
+    }
+  }
+}
+
+.nowrap {
+  white-space: nowrap;
+
+  .muted {
+    margin-left: 6px;
+    font-size: 0.8125rem;
+  }
+}
+
+.revenue {
+  width: 34%;
+  min-width: 170px;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: center;
+
+  .value {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  i {
+    display: block;
+    height: 12px;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+    background: var(--chart);
+  }
+}
+
+.footnote {
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 960px) {
+  .pair,
+  .pair.wide-first {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

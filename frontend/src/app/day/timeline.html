@@ -1,0 +1,94 @@
+<div class="panel scroller" #scroller>
+  <div class="timeline" [style.--hours]="hours()">
+    <div class="row axis" aria-hidden="true">
+      <div class="label"></div>
+      <div class="track">
+        @for (tick of ticks(); track tick.label) {
+          <span class="tick" [style.left.%]="tick.left">{{ tick.label }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="row load">
+      <div class="label">In the room</div>
+      <div class="cells">
+        @for (point of load(); track point.minutes) {
+          <span [style.--tint.%]="point.tint" [title]="point.guests + ' guests at ' + point.time">{{
+            point.guests || ''
+          }}</span>
+        }
+      </div>
+    </div>
+
+    @for (area of areas(); track area.id) {
+      <div class="row area">
+        <h2 class="label">
+          {{ area.name }}
+          @if (area.feeCents) {
+            <span class="muted">+{{ area.feeCents | money }}</span>
+          }
+        </h2>
+      </div>
+      @for (table of area.tables; track table.id) {
+        <div class="row table">
+          <div class="label">
+            <strong>{{ table.name }}</strong>
+            <span class="muted">{{ table.seats }} seats</span>
+          </div>
+          <!-- A pointer shortcut; "New reservation" does the same from the keyboard. -->
+          <div
+            class="track"
+            [class.bookable]="hover()?.tableId === table.id"
+            (click)="book($event, table)"
+            (pointermove)="onHover($event, table)"
+            (pointerleave)="hover.set(null)"
+          >
+            @if (hover(); as slot) {
+              @if (slot.tableId === table.id) {
+                <span class="ghost" [style.left.%]="slot.left">
+                  <app-icon name="plus" />{{ slot.label }}
+                </span>
+              }
+            }
+            @for (block of table.blocks; track block.reservation.id) {
+              <button
+                type="button"
+                class="block"
+                [attr.data-state]="block.state"
+                [style.left.%]="block.left"
+                [style.width]="block.width"
+                [title]="block.description"
+                [attr.aria-label]="block.description"
+                (click)="drawer.open(block.reservation)"
+              >
+                <span class="name">
+                  {{ block.reservation.guestName }}
+                  @if (block.reservation.services.length) {
+                    <app-icon name="star" />
+                  }
+                </span>
+                <span class="caption">{{ block.caption }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    @if (nowPosition(); as now) {
+      <div class="now" aria-hidden="true">
+        <span [style.left.%]="now.left"
+          ><b>{{ now.label }}</b></span
+        >
+      </div>
+    }
+  </div>
+</div>
+
+<ul class="legend" aria-label="Colours">
+  <li><span class="key" data-state="booked"></span>Booked</li>
+  <li><span class="key" data-state="seated"></span>Seated</li>
+  <li><span class="key" data-state="late"></span>Late or over time</li>
+  <li><span class="key" data-state="completed"></span>Completed</li>
+  <li><app-icon name="star" />Has extra services</li>
+</ul>

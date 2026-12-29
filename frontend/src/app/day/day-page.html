@@ -1,0 +1,86 @@
+<div class="page">
+  <div class="top">
+    <div class="date-nav">
+      <button type="button" class="button icon-only" aria-label="Previous day" (click)="step(-1)">
+        <app-icon name="left" />
+      </button>
+      <button type="button" class="button icon-only" aria-label="Next day" (click)="step(1)">
+        <app-icon name="right" />
+      </button>
+      <h1>{{ heading() }}</h1>
+    </div>
+    <div class="controls">
+      @if (day() !== today()) {
+        <button type="button" class="button" (click)="goTo(today())">Today</button>
+      }
+      <input
+        #picker
+        type="date"
+        aria-label="Go to date"
+        [value]="day()"
+        (change)="goTo(picker.value)"
+      />
+      <app-restaurant-select />
+      <div class="segmented" role="group" aria-label="Layout">
+        <button
+          type="button"
+          [attr.aria-pressed]="layout() === 'timeline'"
+          (click)="layout.set('timeline')"
+        >
+          Timeline
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="layout() === 'list'"
+          (click)="layout.set('list')"
+        >
+          List
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (resource.error(); as error) {
+    <app-load-error [error]="error" (retry)="resource.reload()" />
+  } @else if (view(); as view) {
+    <dl class="summary" [class.stale]="isStale()">
+      <div>
+        <dd>{{ summary().reservations }}</dd>
+        <dt>reservations</dt>
+      </div>
+      <div>
+        <dd>{{ summary().guests }}</dd>
+        <dt>guests</dt>
+      </div>
+      @if (day() === today()) {
+        <div>
+          <dd>{{ summary().seated }}</dd>
+          <dt>seated now</dt>
+        </div>
+        <div>
+          <dd>{{ summary().toCome }}</dd>
+          <dt>to come</dt>
+        </div>
+      }
+      <div>
+        <dd>{{ summary().lost }}</dd>
+        <dt>cancelled or no-show</dt>
+      </div>
+    </dl>
+
+    <div [class.stale]="isStale()">
+      @if (layout() === 'timeline') {
+        <app-timeline
+          [restaurant]="view.restaurant"
+          [date]="view.date"
+          [reservations]="view.reservations"
+          [now]="now()"
+        />
+      } @else {
+        <app-reservation-list [reservations]="view.reservations" [now]="now()">
+          No reservations on this day yet.
+        </app-reservation-list>
+      }
+    </div>
+  }
+</div>

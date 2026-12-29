@@ -1,0 +1,157 @@
+<div class="page">
+  <h1>Analytics</h1>
+
+  <div class="filters">
+    <div class="segmented" role="group" aria-label="Period">
+      @for (days of presets; track days) {
+        <button type="button" [attr.aria-pressed]="period() === days" (click)="period.set(days)">
+          {{ days }} days
+        </button>
+      }
+    </div>
+    <div class="field">
+      <label for="a-from">From</label>
+      <input #f id="a-from" type="date" [value]="from()" (change)="setRange(f.value, to())" />
+    </div>
+    <div class="field">
+      <label for="a-to">To</label>
+      <input #t id="a-to" type="date" [value]="to()" (change)="setRange(from(), t.value)" />
+    </div>
+    <div class="field restaurant">
+      <label for="a-restaurant">Restaurant</label>
+      <select #r id="a-restaurant" (change)="restaurantId.set(r.value ? +r.value : null)">
+        <option value="" [selected]="restaurantId() === null">All restaurants</option>
+        @for (restaurant of restaurants.all(); track restaurant.id) {
+          <option [value]="restaurant.id" [selected]="restaurantId() === restaurant.id">
+            {{ restaurant.name }}
+          </option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (rangeError(); as message) {
+    <p class="field-error" role="alert">{{ message }}</p>
+  }
+
+  @if (resource.error(); as error) {
+    <app-load-error [error]="error" (retry)="resource.reload()" />
+  } @else if (data(); as data) {
+    <div class="results" [class.stale]="isStale()">
+      <dl class="panel kpis">
+        @for (kpi of kpis(); track kpi.label) {
+          <div>
+            <dt>{{ kpi.label }}</dt>
+            <dd>{{ kpi.value }}</dd>
+            @if (kpi.delta; as delta) {
+              <dd class="delta">
+                <span [class]="delta.trend">{{ delta.text }}</span>
+                {{ comparison() }}
+              </dd>
+            }
+          </div>
+        }
+      </dl>
+
+      <div class="pair">
+        <section class="panel">
+          <h2>Reservations per restaurant</h2>
+          <app-bar-list [bars]="reservationBars()" />
+        </section>
+        <section class="panel">
+          <h2>Revenue per restaurant</h2>
+          <app-bar-list [bars]="revenueBars()" />
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="heading">
+          <h2>{{ trend().measure }} over time</h2>
+          <div class="segmented" role="group" aria-label="Measure">
+            <button
+              type="button"
+              [attr.aria-pressed]="metric() === 'revenue'"
+              (click)="metric.set('revenue')"
+            >
+              Revenue
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="metric() === 'reservations'"
+              (click)="metric.set('reservations')"
+            >
+              Reservations
+            </button>
+          </div>
+        </div>
+        <app-column-chart
+          [points]="trend().points"
+          [measure]="trend().measure"
+          [format]="trend().format"
+        />
+      </section>
+
+      <div class="pair wide-first">
+        <section class="panel flush">
+          <h2>Revenue per table</h2>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Table</th>
+                  @if (restaurantId() === null) {
+                    <th scope="col">Restaurant</th>
+                  }
+                  <th scope="col" class="num">Reservations</th>
+                  <th scope="col" class="num">Per party</th>
+                  <th scope="col" class="revenue">Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (table of tables(); track table.id) {
+                  <tr>
+                    <td class="nowrap">
+                      <strong>{{ table.name }}</strong>
+                      <span class="muted">{{ table.areaName }}, {{ table.seats }} seats</span>
+                    </td>
+                    @if (restaurantId() === null) {
+                      <td>{{ table.restaurantName }}</td>
+                    }
+                    <td class="num">{{ count(table.reservations) }}</td>
+                    <td class="num">{{ table.average | money: 'rounded' }}</td>
+                    <td class="revenue">
+                      <span class="meter">
+                        <span class="value">{{ table.revenueCents | money: 'rounded' }}</span>
+                        <span class="bar"><i [style.width.%]="table.share"></i></span>
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (hiddenTables() > 0) {
+            <button type="button" class="link" (click)="showAllTables.set(!showAllTables())">
+              {{
+                showAllTables() ? 'Show the top 10' : 'Show all ' + data.byTable.length + ' tables'
+              }}
+            </button>
+          }
+        </section>
+
+        <section class="panel">
+          <h2>Revenue from extras</h2>
+          @if (extraBars().length) {
+            <app-bar-list [bars]="extraBars()" />
+          } @else {
+            <p class="muted">No paid extras in this period.</p>
+          }
+        </section>
+      </div>
+
+      <p class="muted footnote">
+        Revenue counts completed reservations: the food and drink bill plus the area fee and extra
+        services.
+      </p>
+    </div>
+  }
+</div>

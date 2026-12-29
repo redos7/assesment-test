@@ -1,0 +1,180 @@
+<form novalidate (submit)="save($event)">
+  <section class="grid" aria-label="When and how many">
+    @if (!reservation()) {
+      <div class="field wide">
+        <label for="restaurant">Restaurant</label>
+        <select id="restaurant" [formField]="form.restaurantId" (change)="changeRestaurant()">
+          @for (r of restaurants.all(); track r.id) {
+            <option [value]="r.id">{{ r.name }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="field">
+      <label for="date">Date</label>
+      <input
+        id="date"
+        type="date"
+        [formField]="form.date"
+        [attr.aria-invalid]="form.date().invalid()"
+        aria-describedby="date-error"
+      />
+      <p id="date-error" class="field-error">{{ form.date().errors()[0]?.message }}</p>
+    </div>
+    <div class="field">
+      <label for="party">Guests</label>
+      <input
+        id="party"
+        type="number"
+        inputmode="numeric"
+        [formField]="form.partySize"
+        [attr.aria-invalid]="form.partySize().invalid()"
+        aria-describedby="party-error"
+      />
+      <p id="party-error" class="field-error">{{ form.partySize().errors()[0]?.message }}</p>
+    </div>
+    <div class="field">
+      <label for="start">From</label>
+      <select id="start" [formField]="form.start">
+        @for (option of startOptions(); track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="duration">For</label>
+      <select id="duration" [formField]="form.duration">
+        @for (option of durationOptions(); track option.value) {
+          <option [value]="option.value">{{ option.label }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  <fieldset
+    [attr.data-invalid]="showErrors() && form.tableId().invalid() ? '' : null"
+    aria-describedby="table-error"
+  >
+    <legend>Table and area</legend>
+    @if (availabilityFailed()) {
+      <p class="field-error">
+        Could not check which tables are free. The table is checked again when you save.
+      </p>
+    }
+    @for (area of areas(); track area.id) {
+      <div class="area">
+        <p class="area-name">
+          {{ area.name }}
+          @if (area.feeCents) {
+            <span class="muted">+{{ area.feeCents | money }}</span>
+          }
+        </p>
+        <div class="tables">
+          @for (table of area.tables; track table.id) {
+            <label class="table" [class.taken]="!table.isFree">
+              <input
+                type="radio"
+                name="table"
+                [value]="table.id"
+                [checked]="table.id === value().tableId"
+                [disabled]="table.disabled"
+                (change)="chooseTable(table.id)"
+              />
+              <span>
+                <strong><span class="visually-hidden">Table </span>{{ table.name }}</strong>
+                {{ table.hint }}
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+    }
+    @if (showErrors() || value().tableId !== null) {
+      <p id="table-error" class="field-error" role="alert">
+        {{ form.tableId().errors()[0]?.message }}
+      </p>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Extra services</legend>
+    <ul class="services">
+      @for (service of services(); track service.id) {
+        <li>
+          <label [class.unavailable]="service.remaining === 0 && !service.checked">
+            <input
+              type="checkbox"
+              [checked]="service.checked"
+              [disabled]="service.remaining === 0 && !service.checked"
+              (change)="toggleService(service.id)"
+            />
+            <span class="service-name">{{ service.name }}</span>
+            <span class="muted">{{ service.hint }}</span>
+            <span class="price">{{ service.priceCents | money }}</span>
+          </label>
+        </li>
+      }
+    </ul>
+    <p class="field-error" role="alert">{{ form.serviceIds().errors()[0]?.message }}</p>
+  </fieldset>
+
+  <section class="grid" aria-label="Guest">
+    <div class="field">
+      <label for="name">Guest name</label>
+      <input
+        id="name"
+        type="text"
+        autocomplete="off"
+        [formField]="form.guestName"
+        [attr.aria-invalid]="showErrors() && form.guestName().invalid()"
+        aria-describedby="name-error"
+      />
+      <p id="name-error" class="field-error">
+        {{ showErrors() ? form.guestName().errors()[0]?.message : '' }}
+      </p>
+    </div>
+    <div class="field">
+      <label for="phone">Phone (optional)</label>
+      <input
+        id="phone"
+        type="tel"
+        autocomplete="off"
+        [formField]="form.guestPhone"
+        [attr.aria-invalid]="form.guestPhone().invalid()"
+        aria-describedby="phone-error"
+      />
+      <p id="phone-error" class="field-error">{{ form.guestPhone().errors()[0]?.message }}</p>
+    </div>
+    <div class="field wide">
+      <label for="notes">Notes (optional)</label>
+      <textarea
+        id="notes"
+        rows="2"
+        [formField]="form.notes"
+        [attr.aria-invalid]="form.notes().invalid()"
+        aria-describedby="notes-error"
+      ></textarea>
+      <p id="notes-error" class="field-error">{{ form.notes().errors()[0]?.message }}</p>
+    </div>
+  </section>
+
+  <footer>
+    <div class="total">
+      @if (priceLines().length) {
+        <p>
+          <strong>{{ total() | money }}</strong> in extras
+        </p>
+        <p class="muted">
+          @for (line of priceLines(); track line.label) {
+            {{ line.label }} {{ line.cents | money }}{{ $last ? '' : ', ' }}
+          }
+        </p>
+      } @else {
+        <p class="muted">No paid extras</p>
+      }
+    </div>
+    <button type="submit" class="button primary" [disabled]="form().submitting()">
+      {{ reservation() ? 'Save changes' : 'Book table' }}
+    </button>
+  </footer>
+</form>

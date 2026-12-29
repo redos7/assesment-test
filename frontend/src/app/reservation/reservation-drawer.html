@@ -1,0 +1,239 @@
+<dialog
+  #dialog
+  aria-labelledby="drawer-title"
+  (cancel)="requestClose($event)"
+  (close)="drawer.close()"
+  (mousedown)="closeOnBackdrop($event)"
+>
+  <div class="content">
+    <header>
+      @if (reservation(); as r) {
+        <div>
+          <h2 id="drawer-title">{{ r.guestName }}</h2>
+          <p>{{ describe(r) }}</p>
+          <p class="muted">{{ place(r) }}, {{ guests(r.partySize) }}</p>
+        </div>
+        <app-status-badge [reservation]="r" [now]="now()" />
+      } @else {
+        <h2 id="drawer-title">New reservation</h2>
+      }
+      <button
+        type="button"
+        class="button icon-only close"
+        aria-label="Close"
+        (click)="requestClose()"
+      >
+        <app-icon name="close" />
+      </button>
+    </header>
+
+    @if (failure(); as failure) {
+      <div class="failure" role="alert">
+        <p>{{ failure.message }}</p>
+        @if (failure.code === 'STALE_VERSION') {
+          <button type="button" class="button" (click)="loadLatest()">Load latest version</button>
+        }
+      </div>
+    }
+
+    @if (reservation(); as r) {
+      @switch (step()) {
+        @case ('main') {
+          <div class="actions">
+            @switch (r.status) {
+              @case ('booked') {
+                @if (isDue()) {
+                  <button
+                    type="button"
+                    class="button primary"
+                    [disabled]="busy() || dirty()"
+                    (click)="setStatus('seated', 'seated at table ' + r.tableName)"
+                  >
+                    Seat guests
+                  </button>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="busy() || dirty()"
+                    (click)="setStatus('no_show', 'marked as no-show')"
+                  >
+                    No-show
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy() || dirty()"
+                  (click)="setStatus('cancelled', 'reservation cancelled')"
+                >
+                  Cancel reservation
+                </button>
+              }
+              @case ('seated') {
+                <button
+                  type="button"
+                  class="button primary"
+                  [disabled]="busy() || dirty()"
+                  (click)="step.set('complete')"
+                >
+                  Complete and bill
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy() || dirty()"
+                  (click)="setStatus('booked', 'back to booked')"
+                >
+                  Not seated yet
+                </button>
+              }
+              @case ('completed') {
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy()"
+                  (click)="setStatus('seated', 'reopened')"
+                >
+                  Reopen
+                </button>
+              }
+              @default {
+                <button
+                  type="button"
+                  class="button primary"
+                  [disabled]="busy()"
+                  (click)="setStatus('booked', 'reservation restored')"
+                >
+                  Restore reservation
+                </button>
+              }
+            }
+            @if (r.status !== 'completed') {
+              <button
+                type="button"
+                class="button danger"
+                [disabled]="busy() || dirty()"
+                (click)="step.set('delete')"
+              >
+                Delete
+              </button>
+            }
+            @if (dirty()) {
+              <p class="hint">Save your changes to use these.</p>
+            }
+          </div>
+        }
+        @case ('complete') {
+          <form class="confirm" (submit)="complete($event)">
+            <div class="field">
+              <label for="bill">Food and drink bill ({{ currencySymbol }})</label>
+              <input
+                id="bill"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                #billInput
+                [value]="bill()"
+                (input)="bill.set(billInput.value)"
+              />
+            </div>
+            <p class="muted">
+              @if (billCents() !== null) {
+                {{
+                  r.extrasCents ? 'Total with ' + (r.extrasCents | money) + ' in extras:' : 'Total:'
+                }}
+                <strong>{{ billCents()! + r.extrasCents | money }}</strong>
+              } @else if (bill()) {
+                Enter an amount like 120 or 120.50.
+              } @else if (r.extrasCents) {
+                {{ r.extrasCents | money }} in extras is added for you.
+              }
+            </p>
+            <div class="actions">
+              <button
+                type="submit"
+                class="button primary"
+                [disabled]="busy() || billCents() === null"
+              >
+                Complete
+              </button>
+              <button type="button" class="button" (click)="step.set('main')">Back</button>
+            </div>
+          </form>
+        }
+        @case ('delete') {
+          <div class="confirm">
+            <p>
+              Delete this reservation permanently? If the guest called it off, cancel it instead so
+              it stays in the history.
+            </p>
+            <div class="actions">
+              <button type="button" class="button danger" [disabled]="busy()" (click)="remove()">
+                Delete permanently
+              </button>
+              <button type="button" class="button" (click)="step.set('main')">Keep it</button>
+            </div>
+          </div>
+        }
+      }
+    }
+
+    @if (reservation(); as r) {
+      @if (step() !== 'main') {
+        <!-- One decision at a time: the form is back after "Back" or "Keep it". -->
+      } @else if (editable()) {
+        <!-- Tracked by version, so loading a newer version starts with a fresh form. -->
+        @for (current of [r]; track current.id + ':' + current.version) {
+          <app-reservation-form
+            [reservation]="current"
+            (saved)="onSaved($event)"
+            (failed)="failure.set($event)"
+          />
+        }
+      } @else {
+        <dl class="details">
+          @if (r.guestPhone) {
+            <div>
+              <dt>Phone</dt>
+              <dd>{{ r.guestPhone }}</dd>
+            </div>
+          }
+          @if (r.notes) {
+            <div>
+              <dt>Notes</dt>
+              <dd>{{ r.notes }}</dd>
+            </div>
+          }
+          @if (r.areaFeeCents) {
+            <div>
+              <dt>{{ r.areaName }}</dt>
+              <dd class="amount">{{ r.areaFeeCents | money }}</dd>
+            </div>
+          }
+          @for (service of r.services; track service.id) {
+            <div>
+              <dt>{{ service.name }}</dt>
+              <dd class="amount">{{ service.priceCents | money }}</dd>
+            </div>
+          }
+          @if (r.billCents !== null) {
+            <div>
+              <dt>Food and drink</dt>
+              <dd class="amount">{{ r.billCents | money }}</dd>
+            </div>
+            <div class="sum">
+              <dt>Total</dt>
+              <dd class="amount">{{ r.revenueCents | money }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    } @else if (prefill(); as prefill) {
+      <app-reservation-form
+        [prefill]="prefill"
+        (saved)="onSaved($event)"
+        (failed)="failure.set($event)"
+      />
+    }
+  </div>
+</dialog>

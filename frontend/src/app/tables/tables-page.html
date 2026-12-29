@@ -1,0 +1,120 @@
+<div class="page">
+  <h1>Tables by time</h1>
+
+  <div class="filters">
+    <div class="field restaurant">
+      <span class="label">Restaurant</span>
+      <app-restaurant-select />
+    </div>
+    <div class="field">
+      <label for="t-date">Date</label>
+      <input #d id="t-date" type="date" [value]="date()" (change)="setDate(d.value)" />
+    </div>
+    <div class="field">
+      <label for="t-start">From</label>
+      <select #s id="t-start" (change)="start.set(+s.value)">
+        @for (option of startOptions(); track option.value) {
+          <option [value]="option.value" [selected]="option.value === start()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="t-duration">For</label>
+      <select #l id="t-duration" (change)="setDuration(+l.value)">
+        @for (option of durationOptions(); track option.value) {
+          <option [value]="option.value" [selected]="option.value === duration()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field party">
+      <label for="t-party">Guests</label>
+      <input
+        #p
+        id="t-party"
+        type="number"
+        min="1"
+        [value]="partySize()"
+        (input)="setPartySize(+p.value)"
+      />
+    </div>
+  </div>
+
+  @if (resource.error(); as error) {
+    <app-load-error [error]="error" (retry)="resource.reload()" />
+  } @else if (availability(); as availability) {
+    <div class="result" [class.stale]="isStale()">
+      <div>
+        <p class="headline" role="status">
+          {{ suitable() }} of {{ availability.tables.length }} tables free for
+          {{ guests(partySize()) }}
+        </p>
+        <p class="muted">{{ period() }}</p>
+      </div>
+
+      @for (area of areas(); track area.id) {
+        <section>
+          <h2>
+            {{ area.name }}
+            @if (area.feeCents) {
+              <span class="muted">+{{ area.feeCents | money }}</span>
+            }
+          </h2>
+          <ul class="cards">
+            @for (table of area.tables; track table.id) {
+              <li class="panel card" [class.unsuitable]="table.isFree && !fits(table)">
+                <div class="title">
+                  <h3>Table {{ table.name }}</h3>
+                  <span class="muted">{{ table.seats }} seats</span>
+                </div>
+                @if (table.isFree) {
+                  <p>
+                    <span class="free">Free</span>
+                    <span class="muted">{{ freeText(table) }}</span>
+                  </p>
+                  @if (fits(table)) {
+                    <button type="button" class="button" (click)="reserve(table)">
+                      Reserve<span class="visually-hidden"> table {{ table.name }}</span>
+                    </button>
+                  } @else {
+                    <p class="muted too-small">Too small for {{ guests(partySize()) }}</p>
+                  }
+                } @else {
+                  <ul class="parties">
+                    @for (r of table.reservations; track r.id) {
+                      <li>
+                        <button type="button" class="link" (click)="open(r)">
+                          {{ r.guestName }}
+                        </button>
+                        <app-status-badge [reservation]="r" />
+                        <span class="muted">
+                          {{ timeOf(r.startsAt) }}–{{ timeOf(r.endsAt) }}, {{ guests(r.partySize) }}
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section>
+        <h2>Extra services at this time</h2>
+        <ul class="panel services">
+          @for (service of availability.services; track service.id) {
+            <li>
+              <span>{{ service.name }}</span>
+              <span class="muted">{{ remainingText(service.remaining) }}</span>
+              <span class="price">{{ service.priceCents | money }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  }
+</div>

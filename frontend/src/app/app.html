@@ -1,0 +1,39 @@
+<header>
+  <a class="brand" routerLink="/day">
+    <img src="favicon.svg" alt="" width="28" height="28" />
+    Covers
+  </a>
+  <nav aria-label="Main">
+    <a routerLink="/day" routerLinkActive="active" ariaCurrentWhenActive="page">Day</a>
+    <a routerLink="/tables" routerLinkActive="active" ariaCurrentWhenActive="page">Tables</a>
+    <a routerLink="/reservations" routerLinkActive="active" ariaCurrentWhenActive="page"
+      >Reservations</a
+    >
+    <a routerLink="/analytics" routerLinkActive="active" ariaCurrentWhenActive="page">Analytics</a>
+  </nav>
+  @if (!live.connected()) {
+    <p class="offline" role="status">Reconnecting. Changes by others may be missing.</p>
+  }
+  <button
+    type="button"
+    class="button primary"
+    [disabled]="!restaurants.selected()"
+    (click)="drawer.create()"
+  >
+    <app-icon name="plus" />
+    New reservation
+  </button>
+</header>
+
+<main>
+  @if (restaurants.selected()) {
+    <router-outlet />
+  } @else if (restaurants.resource.error(); as error) {
+    <div class="page">
+      <app-load-error [error]="error" (retry)="restaurants.resource.reload()" />
+    </div>
+  }
+</main>
+
+<app-reservation-drawer />
+<app-toast />
