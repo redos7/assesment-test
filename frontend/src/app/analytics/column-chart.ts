@@ -86,7 +86,9 @@ export class ColumnChart {
   protected readonly top = computed(() => this.ticks().at(-1)!);
   protected readonly active = linkedSignal<ColumnPoint[], number | null>({
     source: this.points,
-    computation: () => null,
+    // A live refresh of the same period keeps the tooltip open.
+    computation: (points, previous) =>
+      previous?.source.length === points.length ? previous.value : null,
   });
 
   protected readonly tooltip = computed(() => {
