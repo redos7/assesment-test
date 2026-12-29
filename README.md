@@ -76,16 +76,16 @@ triggers.
 
 ## API
 
-| Method and path                              | Purpose                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------ |
-| `GET /api/restaurants`                       | Restaurants with areas, tables and services                              |
-| `GET /api/restaurants/:id/availability`      | Tables and services for `from`–`to`                                      |
-| `GET /api/reservations`                      | Filter by `restaurantId`, `date`, `from`, `to`, `status`, `q`; paged     |
-| `POST /api/reservations`                     | Create                                                                   |
-| `GET`, `PUT`, `DELETE /api/reservations/:id` | Read, update, delete; writes need the current `version`                  |
-| `PATCH /api/reservations/:id/status`         | Seat, complete with `billCents`, cancel, no-show or undo                 |
-| `GET /api/analytics`                         | Totals and breakdowns for `from`–`to`, optionally for one `restaurantId` |
-| `GET /api/events`                            | Live changes as Server-Sent Events                                       |
+| Method and path                              | Purpose                                                                        |
+| -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /api/restaurants`                       | Restaurants with areas, tables and services                                    |
+| `GET /api/restaurants/:id/availability`      | Tables and services for `from`–`to`                                            |
+| `GET /api/reservations`                      | Filter by `restaurantId`, `date`, `from`, `to`, `status`, `q`, `period`; paged |
+| `POST /api/reservations`                     | Create                                                                         |
+| `GET`, `PUT`, `DELETE /api/reservations/:id` | Read, update, delete; writes need the current `version`                        |
+| `PATCH /api/reservations/:id/status`         | Seat, complete with `billCents`, cancel, no-show or undo                       |
+| `GET /api/analytics`                         | Totals and breakdowns for `from`–`to`, optionally for one `restaurantId`       |
+| `GET /api/events`                            | Live changes as Server-Sent Events                                             |
 
 Errors look like `{ "error": { "code": "TABLE_TAKEN", "message": "Table 4 is taken 19:00–20:30 by Maya Cohen." } }`.
 The message is written for the employee and shown as is.

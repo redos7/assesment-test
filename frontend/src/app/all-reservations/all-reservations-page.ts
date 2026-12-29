@@ -10,7 +10,6 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { debounceTime } from 'rxjs';
 import { keepLatest } from '../core/api';
-import { Clock } from '../core/clock';
 import { LiveUpdates } from '../core/live-updates';
 import { ReservationPage, Status } from '../core/models';
 import { statusLabels } from '../core/reservations';
@@ -31,7 +30,6 @@ type Period = 'past' | 'upcoming' | 'all';
   styleUrl: './all-reservations-page.scss',
 })
 export class AllReservationsPage {
-  private readonly clock = inject(Clock);
   protected readonly restaurants = inject(Restaurants);
   protected readonly statuses = Object.entries(statusLabels) as [Status, string][];
 
@@ -47,16 +45,9 @@ export class AllReservationsPage {
     { value: 'upcoming', label: 'Upcoming' },
     { value: 'all', label: 'All' },
   ];
-  /** A named period, or dates that were picked by hand. */
-  protected readonly period = signal<Period | { from: string; to: string }>('past');
-  private readonly range = computed(() => {
-    const period = this.period();
-    if (typeof period === 'object') return period;
-    const today = this.clock.browserToday();
-    return { from: period === 'upcoming' ? today : '', to: period === 'past' ? today : '' };
-  });
-  protected readonly from = computed(() => this.range().from);
-  protected readonly to = computed(() => this.range().to);
+  protected readonly period = signal<Period>('past');
+  protected readonly from = signal('');
+  protected readonly to = signal('');
 
   private readonly filter = computed(() => ({
     ...(this.settledSearch().trim() && { q: this.settledSearch().trim() }),
@@ -64,6 +55,7 @@ export class AllReservationsPage {
     ...(this.status() && { status: this.status() }),
     ...(this.from() && { from: this.from() }),
     ...(this.to() && { to: this.to() }),
+    ...(this.period() !== 'all' && { period: this.period() }),
     // What happens next comes first; everything else is newest first.
     order: this.period() === 'upcoming' ? 'asc' : 'desc',
   }));
@@ -89,27 +81,16 @@ export class AllReservationsPage {
     return !!result && result.page * result.pageSize < result.total;
   });
   protected readonly isFiltered = computed(
-    () =>
-      !!(
-        this.search() ||
-        this.restaurantId() ||
-        this.status() ||
-        typeof this.period() === 'object'
-      ),
+    () => !!(this.search() || this.restaurantId() || this.status() || this.from() || this.to()),
   );
 
   constructor() {
     inject(LiveUpdates).onChange(() => this.resource.reload());
   }
 
-  protected setRange(from: string, to: string): void {
-    this.period.set({ from, to });
-  }
-
   protected clear(): void {
-    this.search.set('');
-    this.restaurantId.set('');
-    this.status.set('');
-    if (typeof this.period() === 'object') this.period.set('past');
+    for (const filter of [this.search, this.restaurantId, this.status, this.from, this.to]) {
+      filter.set('');
+    }
   }
 }

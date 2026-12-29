@@ -17,6 +17,7 @@ import type {
   ReservationsRepository,
 } from './reservations.repository.js';
 import type {
+  ReservationFilter,
   ReservationInput,
   ReservationUpdate,
   Status,
@@ -49,6 +50,14 @@ export class ReservationsService {
     const reservation = this.reservations.find(id);
     if (!reservation) throw notFound('Reservation');
     return reservation;
+  }
+
+  search(filter: ReservationFilter): { items: Reservation[]; total: number } {
+    const now = this.clock();
+    return this.reservations.search(
+      filter,
+      Object.fromEntries(this.restaurants.list().map((r) => [r.id, localNow(r.timezone, now)])),
+    );
   }
 
   create(input: ReservationInput): Reservation {

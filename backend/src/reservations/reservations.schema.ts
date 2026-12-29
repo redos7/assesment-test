@@ -52,6 +52,8 @@ export const listReservationsSchema = z.object({
     .pipe(z.array(z.enum(statuses)))
     .optional(),
   q: z.string().trim().max(120).optional(),
+  /** `past` is over by the restaurant's clock; `upcoming` is still to come or still at the table. */
+  period: z.enum(['past', 'upcoming']).optional(),
   order: z.enum(['asc', 'desc']).default('asc'),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(500).default(50),

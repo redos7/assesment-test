@@ -86,7 +86,11 @@ export class ReservationsRepository {
     return row && toReservation(row);
   }
 
-  search(filter: ReservationFilter): { items: Reservation[]; total: number } {
+  /** `nowByRestaurant` is the current time at each restaurant, by restaurant id. */
+  search(
+    filter: ReservationFilter,
+    nowByRestaurant: Record<number, string>,
+  ): { items: Reservation[]; total: number } {
     const where: string[] = [];
     const params: (string | number)[] = [];
     const add = (sql: string, ...values: (string | number)[]) => {
@@ -105,6 +109,12 @@ export class ReservationsRepository {
     if (filter.q) {
       const like = `%${filter.q.replace(/[\\%_]/g, '\\$&')}%`;
       add(`(r.guest_name LIKE ? ESCAPE '\\' OR r.guest_phone LIKE ? ESCAPE '\\')`, like, like);
+    }
+
+    if (filter.period) {
+      const isOver = `(r.status IN ('completed', 'no_show') OR (r.status <> 'seated'
+        AND r.ends_at <= json_extract(?, '$."' || r.restaurant_id || '"')))`;
+      add(filter.period === 'past' ? isOver : `NOT ${isOver}`, JSON.stringify(nowByRestaurant));
     }
 
     const condition = where.length ? `WHERE ${where.join(' AND ')}` : '';

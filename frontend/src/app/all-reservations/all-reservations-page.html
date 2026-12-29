@@ -26,11 +26,11 @@
     </div>
     <div class="field">
       <label for="h-from">From</label>
-      <input #f id="h-from" type="date" [value]="from()" (change)="setRange(f.value, to())" />
+      <input #f id="h-from" type="date" [value]="from()" (change)="from.set(f.value)" />
     </div>
     <div class="field">
       <label for="h-to">To</label>
-      <input #t id="h-to" type="date" [value]="to()" (change)="setRange(from(), t.value)" />
+      <input #t id="h-to" type="date" [value]="to()" (change)="to.set(t.value)" />
     </div>
     <div class="field restaurant">
       <label for="h-restaurant">Restaurant</label>

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase } from '../src/db/database.js';
 import { seed } from '../src/db/seed.js';
 import { currentServiceDate, localNow, serviceDateFor } from '../src/lib/time.js';
-import { FLOWERS, LATE_TABLE, MAGICIAN, T1, T2, TODAY, setup } from './helpers.js';
+import { FLOWERS, LATE_TABLE, MAGICIAN, T1, T2, T4, TODAY, setup } from './helpers.js';
 
 let t: ReturnType<typeof setup>;
 beforeEach(() => {
@@ -63,6 +63,52 @@ describe('searching reservations', () => {
     const page = await t.http.get('/api/reservations').query({ page: 2, pageSize: 2 });
     expect(page.body).toMatchObject({ total: 3, page: 2 });
     expect(page.body.items).toHaveLength(1);
+  });
+});
+
+describe('past and upcoming', () => {
+  const names = async (period: string) => {
+    const res = await t.http.get('/api/reservations').query({ period });
+    return res.body.items.map((r: { guestName: string }) => r.guestName).sort();
+  };
+  const at = (from: string, to: string) => ({
+    startsAt: `${TODAY}T${from}`,
+    endsAt: `${TODAY}T${to}`,
+  });
+
+  it('goes by the time of day and what happened, not only by the date', async () => {
+    const paid = await t.book({ guestName: 'Paid early', ...at('18:00', '20:30') });
+    const seated = await t.setStatus(paid, 'seated');
+    await t.setStatus(seated.body, 'completed', 5000);
+    const lingering = await t.book({
+      guestName: 'Still here',
+      tableId: T4,
+      ...at('18:00', '19:00'),
+    });
+    await t.setStatus(lingering, 'seated');
+    await t.book({ guestName: 'Never came', tableId: T2, ...at('18:15', '19:15') });
+    await t.book({ guestName: 'Tonight', tableId: T2, ...at('21:00', '22:00') });
+    const cancelled = await t.book({
+      guestName: 'Cancelled',
+      tableId: T4,
+      ...at('21:00', '22:00'),
+    });
+    await t.setStatus(cancelled, 'cancelled');
+
+    t.setNow(`${TODAY}T19:30:00Z`);
+    expect(await names('past')).toEqual(['Never came', 'Paid early']);
+    expect(await names('upcoming')).toEqual(['Cancelled', 'Still here', 'Tonight']);
+
+    t.setNow(`${TODAY}T22:00:00Z`);
+    expect(await names('upcoming')).toEqual(['Still here']);
+  });
+
+  it('uses the clock of each restaurant', async () => {
+    await t.book({ guestName: 'Here', ...at('20:00', '21:00') });
+    await t.book({ guestName: 'Tokyo', tableId: LATE_TABLE, ...at('20:00', '21:00') });
+    t.db.exec("UPDATE restaurants SET timezone = 'Asia/Tokyo' WHERE id = 2");
+    expect(await names('past')).toEqual(['Tokyo']);
+    expect(await names('upcoming')).toEqual(['Here']);
   });
 });
 

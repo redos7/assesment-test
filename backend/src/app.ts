@@ -72,7 +72,7 @@ export function createApp({
 
   api.get('/reservations', (req, res) => {
     const filter = listReservationsSchema.parse(req.query);
-    const { items, total } = reservations.search(filter);
+    const { items, total } = service.search(filter);
     res.json({ items, total, page: filter.page, pageSize: filter.pageSize });
   });
 
