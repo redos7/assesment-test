@@ -3,7 +3,9 @@
 An internal tool for restaurant staff to manage reservations in real time and see how each
 restaurant and table performs over time. Angular 22 front end, Node.js and TypeScript API, SQLite.
 
-![The day view: one row per table, with seated, booked and completed parties](docs/day.png)
+[![Demo: booking a table, a refused double booking, two employees working live, free tables, analytics and search](docs/demo.gif)](docs/demo.mp4)
+
+Full-quality version: [demo.mp4](docs/demo.mp4) (2 minutes, no sound).
 
 ## Run it
 
@@ -39,6 +41,8 @@ restaurants, 180 days of history and three weeks of upcoming bookings, all relat
 | Historical data                                         | **Analytics**: reservations and revenue per restaurant, revenue per table, trend, extras. **Reservations**: search everything |
 | CRUD reservations                                       | Click any reservation to edit, seat, bill, cancel or delete it                                                                |
 | Real time                                               | Changes by one employee appear on every open screen without a refresh                                                         |
+
+![The day view: one row per table, with seated, booked and completed parties](docs/day.png)
 
 ![Analytics: totals, comparison per restaurant, trend and revenue per table](docs/analytics.png)
 
